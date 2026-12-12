@@ -32,7 +32,17 @@ export function listAvailable(items: readonly Equipment[]): Equipment[] {
  * ไม่ผ่านข้อไหนให้ return false (ไม่ต้อง throw)
  */
 export function canBorrow(items: readonly Equipment[], id: number, userId: string): boolean {
-  return todo("CP2 canBorrow", items, id, userId, countHeld);
+  const item = items.find((i) =>i.id === id);
+  if (item === undefined) {
+    return false;
+  }
+  if (item.status == "borrowed") {
+    return false;
+  }
+  if (countHeld(items,userId) >=MAX_BORROW) {
+    return false
+  }
+  return true
 }
 
 // ---------- CP3 ----------
