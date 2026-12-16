@@ -52,7 +52,16 @@ export function canBorrow(items: readonly Equipment[], id: number, userId: strin
  * ถ้า canBorrow เป็น false ให้ throw
  */
 export function borrowItem(items: readonly Equipment[], id: number, userId: string): Equipment[] {
-  return todo("CP3 borrowItem", items, id, userId);
+  if (!canBorrow(items,id,userId)) {
+    throw new Error(`ไม่สามารถยืมอุปกรณ์ id ${id}ได้`);
+  }
+
+  return items.map((item) =>item.id === id ?{
+    ...item,
+    status:"borrowed",
+    borrowedBy:userId,
+  }:{...item}
+);
 }
 
 /**
@@ -60,7 +69,23 @@ export function borrowItem(items: readonly Equipment[], id: number, userId: stri
  * ถ้าไม่มี id นี้ หรือชิ้นนั้นไม่ได้ถูกยืมอยู่ ให้ throw
  */
 export function returnItem(items: readonly Equipment[], id: number): Equipment[] {
-  return todo("CP3 returnItem", items, id);
+  const target = items.find((item)=> item.id === id);
+  if (!target) {
+    throw new Error(`ไม่พบอุปกรณ์ id ${id}`)
+  }
+  if (target.status !== "borrowed") {
+    throw new Error(`อุปกรณ์ id ${id} ไม่ได้อยู่ในสถานะถูกยืม`)
+  }
+   return items.map((item) =>{
+    if (item.id !== id) {
+      return{...item};
+    }
+    const{ borrowedBy:_borrowedBy,...rest }=item;
+    return {
+      ...rest,
+      status:"available",
+    };
+   });
 }
 
 // ---------- CP4 ----------
@@ -72,16 +97,27 @@ export function returnItem(items: readonly Equipment[], id: number): Equipment[]
  *   ระวัง: items.length + 1 ได้ id ซ้ำ หลังลบรายการกลางออก
  */
 export function addItem(items: readonly Equipment[], name: string): Equipment[] {
-  return todo("CP4 addItem", items, name);
-}
+  const trimName = name.trim();
+  if (trimName === "") {
+    throw new Error('กรุณาระบุชื่ออุปกรณ์');
+   }
+  const maxId = items.reduce((max,item)=>{
+    return item.id > max ? item.id : max;},0);
+  
+   const newItem:Equipment = {
+    id:maxId +1,
+    name:trimName,
+    status:"available"
+  }
+  return [...items,newItem]
+  }
 
+
+ 
 /** คืน array ใหม่ที่ไม่มีอุปกรณ์ id นี้ */
 export function removeItem(items: readonly Equipment[], id: number): Equipment[] {
-  return todo("CP4 removeItem", items, id);
+  return items.filter((item)=>item.id !== id);
 }
 
 // ตัวช่วยของ Starter Kit: ฟังก์ชันที่ยังไม่ได้เขียนจะ throw ข้อความนี้ให้เห็นในผลเทส
 // เขียนครบทุกฟังก์ชันแล้ว typecheck จะเตือนว่า 'todo' ไม่ได้ใช้ ให้ลบฟังก์ชันนี้ทิ้ง
-function todo(task: string, ..._unused: unknown[]): never {
-  throw new Error(`ยังไม่ได้เขียน ${task}`);
-}
